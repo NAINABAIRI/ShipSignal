@@ -1,5 +1,5 @@
-const base = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
-async function request(path, options = {}) {
+const base = (import.meta.env?.VITE_API_URL || '/api').replace(/\/$/, '');
+async function request(path, options = {}, expected = 'object') {
   let response;
   try {
     response = await fetch(base + path, {
@@ -12,13 +12,19 @@ async function request(path, options = {}) {
   let data;
   try { data = await response.json(); }
   catch { throw new Error('Unexpected response from the API.'); }
-  if (!response.ok) throw new Error(data.message || 'Request failed.');
+  if (!response.ok) {
+    if (!data || typeof data !== 'object' || Array.isArray(data))
+      throw new Error('Unexpected response from the API.');
+    throw new Error(data.message || 'Request failed.');
+  }
+  if (expected === 'array' ? !Array.isArray(data) : !data || typeof data !== 'object' || Array.isArray(data))
+    throw new Error('Unexpected response from the API.');
   return data;
 }
 const json = (method, body) => ({ method, body: JSON.stringify(body) });
 export const api = {
   health: () => request('/health'),
-  list: () => request('/releases'),
+  list: () => request('/releases', {}, 'array'),
   create: body => request('/releases', json('POST', body)),
   update: (id, body) => request('/releases/' + id, json('PUT', body)),
   remove: id => request('/releases/' + id, { method: 'DELETE' }),
