@@ -40,6 +40,9 @@ export function createReleaseService(repository) {
     async addTask(id, body) {
       const task = validateTask(body);
       const release = await find(id);
+      const normalizedLabel = task.label.trim().toLowerCase();
+      if (release.tasks.some(existing => existing.label.trim().toLowerCase() === normalizedLabel))
+        throw new HttpError(409, 'Checklist item names must be unique.');
       if (release.tasks.length >= 30) throw new HttpError(400, 'A release can contain at most 30 checklist items.');
       release.tasks.push({ ...task, completed: false });
       return commit(release);

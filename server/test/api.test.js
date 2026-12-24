@@ -55,3 +55,12 @@ test('invalid release, invalid IDs, missing records and invalid task input retur
   assert.equal((await request(path + '/tasks/000000000000000000000001', 'DELETE')).status, 404);
   assert.equal((await request('/does-not-exist')).status, 404);
 });
+test('duplicate checklist names are rejected ignoring case and surrounding whitespace', async t => {
+  const request = await fixture(t);
+  const created = await request('/releases', 'POST', input);
+  const path = '/releases/' + created.body._id + '/tasks';
+
+  const result = await request(path, 'POST', { label: '  cI pIpElInE pAsSeS  ', blocking: true });
+  assert.equal(result.status, 409);
+  assert.equal(result.body.message, 'Checklist item names must be unique.');
+});
