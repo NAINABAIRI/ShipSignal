@@ -9,8 +9,8 @@ async function fixture(t) {
   await new Promise(resolve => server.once('listening', resolve));
   t.after(() => new Promise(resolve => server.close(resolve)));
   const base = 'http://127.0.0.1:' + server.address().port + '/api';
-  return async (path, method = 'GET', body) => {
-    const response = await fetch(base + path, { method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+  return async (path, method = 'GET', body, raw = false) => {
+    const response = await fetch(base + path, { method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : raw ? body : JSON.stringify(body) });
     return { status: response.status, body: response.status === 204 ? null : await response.json() };
   };
 }
@@ -63,4 +63,41 @@ test('duplicate checklist names are rejected ignoring case and surrounding white
   const result = await request(path, 'POST', { label: '  cI pIpElInE pAsSeS  ', blocking: true });
   assert.equal(result.status, 409);
   assert.equal(result.body.message, 'Checklist item names must be unique.');
+});
+test('a release cannot contain more than 30 checklist items', async t => {
+  const request = await fixture(t);
+  const created = await request('/releases', 'POST', input);
+  const path = '/releases/' + created.body._id + '/tasks';
+  let result;
+
+  for (let index = 0; index < 25; index++) {
+    result = await request(path, 'POST', { label: 'Additional check ' + index, blocking: true });
+    assert.equal(result.status, 201);
+  }
+  assert.equal(result.body.total, 30);
+
+  result = await request(path, 'POST', { label: 'One too many', blocking: true });
+  assert.equal(result.status, 400);
+  assert.equal(result.body.message, 'A release can contain at most 30 checklist items.');
+});
+test('a release must retain at least one checklist item', async t => {
+  const request = await fixture(t);
+  const created = await request('/releases', 'POST', input);
+  const path = '/releases/' + created.body._id;
+
+  for (const task of created.body.tasks.slice(0, -1)) {
+    const result = await request(path + '/tasks/' + task._id, 'DELETE');
+    assert.equal(result.status, 200);
+  }
+  const remainingTask = created.body.tasks.at(-1);
+  const result = await request(path + '/tasks/' + remainingTask._id, 'DELETE');
+  assert.equal(result.status, 400);
+  assert.equal(result.body.message, 'Keep at least one checklist item.');
+  assert.equal((await request(path)).body.tasks.length, 1);
+});
+test('malformed JSON requests return 400', async t => {
+  const request = await fixture(t);
+  const result = await request('/releases', 'POST', '{"title":', true);
+  assert.equal(result.status, 400);
+  assert.equal(result.body.message, 'Invalid JSON.');
 });
