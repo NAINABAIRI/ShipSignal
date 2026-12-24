@@ -192,17 +192,17 @@ npm run test:integration -w server
 
 The integration test creates and drops a uniquely named isolated test database, checking persistence across reconnects, checklist transitions and deletion. It does not use your application database.
 
-Automated coverage includes readiness transitions, invalid input and dates, Mongoose schema validation, release CRUD, checklist addition/completion/deletion, missing-resource errors, search and filters. See [verification notes](docs/VERIFICATION.md) for actual results. The GitHub Actions workflow runs automatically when pushed.
+Automated coverage includes readiness transitions, invalid input and dates, Mongoose schema validation, release CRUD, checklist addition/completion/deletion, missing-resource errors, search and filters. Latest assessment results: 13 backend tests, 6 frontend tests and 1 MongoDB integration test passed with zero failures; the Vite production build succeeded. See [verification notes](docs/VERIFICATION.md) for details. The GitHub Actions workflow is configured in the repository; no successful GitHub Actions run is claimed here.
 
-## Code0 usage experience — required before submission
+## CodeZero development activities
 
-**Pending candidate verification.** The assessment specifically requires the candidate to use the Code0 VS Code extension during development. Do not submit this section unchanged or fabricate activity results. Install Code0 using the extension link in the hiring email, then perform and document 3–5 genuine development activities below. Suggested prompts and independent checks are in [CODE0-ACTIVITIES.md](docs/CODE0-ACTIVITIES.md).
+The following CodeZero activities were performed for assessment updates and verification. This does not claim CodeZero developed the original application.
 
-| Activity | How Code0 helped (record actual response) | What I independently verified | Final outcome |
+| Activity | CodeZero work | Independent verification | Outcome |
 |---|---|---|---|
-| 1. Validation review | [Complete after use] | [Complete after verification] | [Actual outcome] |
-| 2. Readiness rule review | [Complete after use] | [Complete after verification] | [Actual outcome] |
-| 3. API/UI workflow review | [Complete after use] | [Complete after verification] | [Actual outcome] |
+| 1. Duplicate checklist prevention | Added trimmed, case-insensitive duplicate-name detection returning HTTP 409 and an API test. | Independently reviewed the Git diff and ran `npm test` successfully. | Duplicate names are rejected. |
+| 2. Backend edge-case testing | Added API tests for the 30-item limit, preventing deletion of the final checklist item, and malformed JSON. No service changes were needed. | Reviewed the changes and verified all 16 tests passed at that stage. | All three edge cases are covered. |
+| 3. Frontend API error handling | Added response-shape validation and tests for invalid payloads, network failures, and preserving server error messages. | Independently verified the final tests. | 6 frontend tests passed and the Vite production build succeeded. |
 
 ## Known limitations
 
